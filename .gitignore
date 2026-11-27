@@ -1,0 +1,12 @@
+.DS_Store
+.venv/
+.mplconfig/
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+results/
+scratch_models/
+training_data/
+data_manifest.json

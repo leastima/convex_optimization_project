@@ -1,1 +1,126 @@
-# convex_optimization_project
+# CRR-NN：复现与探索
+
+论文：[A Neural-Network-Based Convex Regularizer for Inverse Problems](https://arxiv.org/abs/2211.12461)。
+复现范围是 BSD68、噪声标准差 25/255 的图像去噪，包括作者预训练模型评测和 `t=1` 从头训练；没有复现整张 Table II 或 CT/MRI 实验。
+
+## 目录
+
+```text
+official/          作者完整原始仓库，Git 子模块，不修改原始源码
+project/           我们新增的复现、训练和分析代码
+requirements.txt   运行依赖
+```
+
+作者仓库：[axgoujon/convex_ridge_regularizers](https://github.com/axgoujon/convex_ridge_regularizers)，锁定提交 `5bd6e3ee3c9e0188f333a8cc3f5dcf7ff8b8e902`。图片、预训练权重和作者参考分数都在该子模块内。我们不另行复制这些文件，也不上传自己的实验产物。
+
+| 新增代码（均位于 `project/`） | 用途 |
+| --- | --- |
+| `prepare_data.py` | 生成 Set12 / BSD68 评测数据 |
+| `reproduce_denoising.py` | 调用原始 t-step / AdaGD 评测函数 |
+| `prepare_training_data.py` | 生成 BSD400 训练 patches |
+| `train_from_scratch.py` | 调用原始 Trainer，记录损失和参数更新 |
+| `iteration_sweep.py` | 记录不同求解迭代数下的目标函数、PSNR 和残差 |
+| `analyze_iteration_sweep.py` | 汇总早停实验、配对差异及图表 |
+| `probe_training_dynamics.py` | 固定训练子集和验证噪声，比较各轮 checkpoint |
+| `analyze_seed_variance.py` | 汇总三个训练种子及参数更新曲线 |
+| `audit_training_normalization.py` | 固定模型和输入，仅改变 Lipschitz 归一化估计 |
+| `analysis_protocol.json` | 早停分析的比较口径与效应阈值 |
+
+## 安装与最小复现
+
+```bash
+git clone --recurse-submodules https://github.com/leastima/convex_optimization_project.git
+cd convex_optimization_project
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python project/prepare_data.py
+
+# 先跑一张图，检查环境
+python project/reproduce_denoising.py --mode tsteps --limit 1 --output results/smoke
+
+# BSD68 全部 68 张图，预训练 t=10 模型
+python project/reproduce_denoising.py --mode tsteps --output results/bsd68_sigma25_t10_cpu
+python project/reproduce_denoising.py --mode proximal --noise-device cpu --output results/bsd68_sigma25_proximal_cpu
+```
+
+如果已经普通 clone 了仓库，先运行 `git submodule update --init --recursive`。
+本地验证环境为 Python 3.13.9 / PyTorch 2.8.0。默认使用 CPU，不要求 GPU；训练和长迭代实验建议加 `--device mps`（Apple GPU）或 `--device cuda`（NVIDIA GPU）。跨设备比较时，评测加 `--noise-device cpu` 固定输入噪声。
+
+每个评测目录输出 `summary.json`、`per_image.csv`、对比图和第一张图的数组。生成的数据、模型、日志和结果均被 `.gitignore` 排除。
+
+## 从头训练
+
+```bash
+python project/prepare_training_data.py
+python project/train_from_scratch.py --seed 42 --name Scratch_Sigma_25_t_1
+python project/reproduce_denoising.py --mode tsteps --t 1 --noise-device cpu \
+  --model-dir scratch_models/Scratch_Sigma_25_t_1 \
+  --output results/scratch_sigma25_t1_bsd68
+```
+
+训练文件约 1.53 GB，包含全部 238,400 个 40×40 patches。生成器会对部分 patches 与作者的 `Im2Patch` 做逐位一致检查。训练沿用原始模型、L1 损失、样条 TV2 惩罚、分组 Adam 和每轮乘 0.75 的学习率衰减；仅适配存储、DataLoader、旧版 StepLR 参数和日志，不载入预训练权重。
+
+论文文字写 10 epochs，但原始 Trainer 使用 `range(epochs+1)`，默认实际执行索引 0…10 共 11 次数据遍历、20,482 次更新。`t=1` 指每次前向的一步去噪，与训练轮数不同；这一公式不使用 λ，因此 λ 不更新属于预期行为。
+
+快速检查训练流程可以使用独立名字，避免覆盖正式模型：
+
+```bash
+python project/train_from_scratch.py --name Smoke --last-epoch 0 --smoke-batches 2
+```
+
+## 探索一：恢复阶段的迭代与早停
+
+```bash
+python project/iteration_sweep.py --output results/iteration_sweep_bsd68_set12
+python project/analyze_iteration_sweep.py
+```
+
+默认上限 2000 步，使用作者 `t=10` 正则器及验证参数 λ=11.31370849898476、μ=16。先完成 Set12，再自动保存验证集选出的统一停止步数，之后处理 BSD68；测试集真值只用于诊断评分。输出为轨迹 CSV、配对统计和图表。可用 `--limit 1 --max-iter 200` 在独立输出目录检查求解流程；分析汇总要求完整的 12+68 张图。
+
+求解更新来自原始 AdaGD，关闭相对更新量早停；若步长精确变为零，后续记录延用该点并标记，不能据此宣称达到精确最优解。目标函数诊断用 CPU float64 的分段线性激活积分，避免原始势函数数值抵消。步数口径为 AdaGD 循环次数，另有一次初始微小更新。
+
+## 探索二：训练随机性与归一化
+
+下面的脚本依次生成三次完整训练、固定噪声下的 BSD68 评测，再进行训练动态分析。若 seed42 已完成，跳过相应两条命令；训练入口会拒绝覆盖已有 checkpoint。
+
+```bash
+for seed in 42 43 44; do
+  name=Scratch_Sigma_25_t_1
+  result=scratch_sigma25_t1_bsd68
+  if [ "$seed" != 42 ]; then
+    name=Scratch_Sigma_25_t_1_seed${seed}
+    result=scratch_sigma25_t1_seed${seed}_bsd68
+  fi
+  python project/train_from_scratch.py --seed "$seed" --name "$name" || break
+  python project/reproduce_denoising.py --mode tsteps --t 1 --noise-device cpu \
+    --model-dir "scratch_models/$name" --output "results/$result" || break
+done
+python project/probe_training_dynamics.py
+python project/analyze_seed_variance.py
+python project/audit_training_normalization.py
+```
+
+`probe_training_dynamics.py` 固定 512 个训练 patches 和 Set12 噪声。训练子集损失使用 checkpoint 保存的 L，验证 PSNR 使用统一的 400×400、200 次幂迭代校准。它是诊断子集，不能当作完整训练目标。
+
+归一化审计默认检查 seed43 的第 2、10 号 checkpoint，仅改变 L，比较保存值、同一暖启动向量下的 2/200 次幂迭代，以及重新初始化的 20/400 网格。可用 `--device`、`--model-dir`、`--epochs`、`--normalizations` 和 `--output` 指定其他配置；此脚本只适用于 `t=1` 模型。
+
+## 已有本地结果与解释边界
+
+这些数字来自整理前已完成的实验；原始产物仍保留在本地，未提交到这个代码仓库。
+
+| 设置 | BSD68 平均 PSNR / dB |
+| --- | ---: |
+| 作者预训练 t10，CPU 十步去噪 | 28.056023 |
+| 作者预训练 t10，MPS AdaGD 上限 200 | 28.071485 |
+| 从头训练 t1，seed42 | 27.824052 |
+| 从头训练 t1，seed43 | 27.823615 |
+| 从头训练 t1，seed44 | 27.806275 |
+
+预训练两项与对应作者 CSV 的差分别约为 −0.00848 / +0.00196 dB；对应 checkpoint 的结果不等于论文中跨配置取优的 Table II 数字。均为逐图 PSNR 取平均，`data_range=1`，评分前不裁剪。
+
+- 200→2000 步：68 张图的最终目标函数都更低，53 张 PSNR 下降，平均下降约 0.00907 dB；效应较小，并非每张图都变差。Set12 选出的 150 步相对最终点平均提高约 0.01453 dB。λ/μ 仍是原始求解协议下调好的参数，后续可做重新调参控制实验。
+- 三次训练平均 PSNR 的样本标准差约 0.01014 dB。这只初步估计初始化、训练顺序和训练噪声共同引起的变化，未单独隔离初始化。
+- seed43 第 2 号 checkpoint 的暖启动 L 从约 0.25269 改为 0.29329 时，同一固定 Set12 输入的 PSNR 从约 28.56894 降至 27.94283 dB。单步预测公式包含 `2/(μL)`，只改测试时 L 就改变了去噪映射。这不能证明用更准确的 L 重新训练会更差，也不能据此建议无约束地减小 L。
+
+尚未实现或验证新的训练优化器、学习率策略，或更准确归一化下的重新训练。

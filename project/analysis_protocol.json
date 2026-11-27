@@ -1,0 +1,12 @@
+{
+  "primary_comparison": "Fixed objective, budget 200 versus budget 2000, on all 68 test images",
+  "primary_psnr_effect_threshold_db": 0.01,
+  "additional_thresholds_db": [0.0, 0.001, 0.01, 0.05, 0.1],
+  "energy_drop_threshold_per_pixel": 1e-9,
+  "paired_bootstrap": {"unit": "test image", "resamples": 10000, "seed": 20261126},
+  "stopping_selection": "Choose one shared budget maximizing mean Set12 PSNR; evaluate that budget on BSD68 without test-based selection",
+  "per_image_best": "Diagnostic oracle over the sampled grid only; uses unavailable test ground truth and is not a deployable stopping rule",
+  "numerical_stall": "alpha exactly zero is an absorbing solver state; later checkpoints are carried forward and marked, not claimed to be numerically certified optima",
+  "scope": "One fixed noise realization per image, sigma25, one official t10 model, fixed lambda and mu",
+  "parameter_caveat": "Author-provided lambda/mu were tuned with the original solver protocol; any benefit of early stopping may interact with those parameter choices. Retuning for a tightly converged solver is a possible subsequent control."
+}
