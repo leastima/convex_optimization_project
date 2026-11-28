@@ -25,6 +25,9 @@ requirements.txt   运行依赖
 | `analyze_seed_variance.py` | 汇总三个训练种子及参数更新曲线 |
 | `audit_training_normalization.py` | 固定模型和输入，仅改变 Lipschitz 归一化估计 |
 | `compare_lipschitz_training.py` | 比较训练时 2 / 20 次幂迭代的配对实验 |
+| `verify_reconstruction_mechanism.py` | CPU 双精度参考解、小步长与误差分解核验 |
+| `evaluate_accuracy_stopping.py` | 验证集选择精度阈值后重放测试轨迹 |
+| `audit_training_objective.py` | 第一阶段训练损失/MSE 梯度与样条数值诊断 |
 | `analysis_protocol.json` | 早停分析的比较口径与效应阈值 |
 
 ## 安装与最小复现
@@ -175,3 +178,41 @@ python project/compare_lipschitz_training.py
 本地 MPS 的八批次短训练重复试验未达到逐位一致，即使开启 PyTorch 确定性算法开关仍如此；完整重复对照进一步显示最终 PSNR 的运行波动。图像 bootstrap 区间仅针对已训练模型和固定噪声，不能代替跨训练重复的不确定性分析。原对照的固定噪声 Set12 最终 PSNR 为 A=28.515145、20 次=28.628565 dB；这两条曲线也不代表已证明跨运行更稳定。
 
 本地输出位于 `results/lipschitz_training_comparison_seed43/`：`summary.json`、三组 `run_comparison.csv`、68 张图的 `paired_per_image.csv`、训练曲线 `comparison.png` 和固定探针/验证曲线 `fixed_validation_curves.png`。三个最终模型保存在各自 `scratch_models/` 目录；这些生成文件不上传到代码仓库。各组训练壁钟时间约 23.5 / 26.0 / 21.1 分钟，运行存在并发和启动时间差，不能当作严格速度对比。
+
+## 优化精度与图像误差：进一步核验
+
+先完成完整迭代轨迹；第一阶段诊断还需要前面 PI2-A、PI20、PI2-B 三组训练 checkpoint。以下命令不改动作者源码：
+
+```bash
+python project/verify_reconstruction_mechanism.py --snapshot-device mps
+python project/evaluate_accuracy_stopping.py --device mps
+python project/audit_training_objective.py --reduction-device mps
+```
+
+高精度核验先冻结有效卷积权重和已投影的激活系数，再转换为 CPU float64。用强 Wolfe 线搜索的 L-BFGS 求解同一无约束凸目标；真值只用于评分和分析，不参与求解。对三张已有缓存图，另加入原轨迹中后期质量上升最大的 `test066` 作诊断对照。这不是代表性抽样。
+
+| 图像 | 200 步 PSNR | 双精度参考 PSNR | 差值 / dB |
+| --- | ---: | ---: | ---: |
+| test023 | 27.549124 | 27.529043 | -0.020081 |
+| test001 | 25.103311 | 25.088969 | -0.014342 |
+| test068 | 24.956480 | 24.928406 | -0.028074 |
+| test066 | 35.305148 | 35.397656 | +0.092508 |
+
+参考点梯度 RMS 约为 1.4e-8 至 4.0e-8。利用去噪目标的 1-强凸性，可得 `F(x)-F* <= ||grad F(x)||^2/2` 和 `||x-x*|| <= ||grad F(x)||`，进而估算最优点 PSNR 的数值不确定区间；这些区间宽度小于 0.00005 dB。它们使用 float64 梯度和精确算术理论，不是区间算术证明。`test023` 从两个起点求得的参考解 RMS 距离约 2.0e-8；从 200 步点继续做 150 次回溯 GD，PSNR 也降至约 27.533919。三个下降样本用 1e-4、1e-3、3e-3 的小梯度步仍是目标下降、PSNR 下降，上升对照则相反。这支持这些样本存在目标与真实误差的方向冲突，不能归因于 AdaGD 单独的数值停滞，也不能泛化成所有图像都会下降。
+
+精度阈值试验只重放已经保存的检查网格，用 `||grad F||^2/(2*N)` 作为每像素优化误差上界的数值代理。阈值只在 Set12 选择，选出 3e-6 后再评估 BSD68：
+
+| 策略 | BSD68 平均 PSNR / dB |
+| --- | ---: |
+| 固定 200 步 | 28.071487 |
+| 验证集选定的固定 150 步 | 28.076951 |
+| 网格检查的精度阈值策略 | 28.081460 |
+| 2000 步预算终点 | 28.062419 |
+
+阈值策略在 10 张图停于 100 步、56 张停于 150 步、2 张停于 200 步。相对 200 步提高 0.009973 dB，相对固定 150 步提高 0.004509 dB。无缓存实现的模型梯度调用数估算平均为 155，包含额外网格检查；尚未进行墙钟计时或独立噪声验证。记录梯度来自 float32，故不能把该代理当作严格数值证书。收益很小，仍是单个噪声实现下的初步结果。
+
+第一阶段固定四批各 64 个训练 patches，在三个最终 checkpoint 上检查实现中的训练目标与平方误差梯度。12 个模型/批次组合中 5 个夹角余弦为负；对 256 个 patches 平均梯度后，PI20 的余弦约 -0.772，另外两组约 +0.472、+0.985。一个 PI20 批次中，沿训练梯度作 1e-6 范数的小参数更新，训练损失下降而 MSE 增加；沿平方误差负梯度更新则 MSE 减少、训练损失增加。该诊断不是完整训练风险，更不是测试集性能改进，不能据此认定改用 L2 损失一定更好。
+
+样条算子另有一个数值线索：固定输入与上游梯度，多次 MPS 反向计算不能逐位一致；把常数尾部的输入先限制到结点范围，数学上保持受约束样条及其原始参数梯度不变，CPU float64 参照差异约 1e-16，但在短 MPS 诊断中只部分减小了梯度累加波动。尚未用该变体完整重训，不能声称它改善最终 PSNR。
+
+输出分别位于 `results/reconstruction_mechanism_verification/`、`results/accuracy_stopping_replay/` 和训练诊断输出目录。双精度核验不是全部 BSD68 的参考求解；新的精度策略也尚未跨噪声重复。第一阶段的非凸参数优化不能套用第二阶段的强凸误差证书。
