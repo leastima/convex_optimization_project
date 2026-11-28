@@ -141,11 +141,15 @@ def run_image(model, objective, clean_cpu, noisy_cpu, device, lmbd, mu, max_iter
         gradient = x-noisy + lmbd*model(mu*x)
         cpu = x.detach().cpu()
         mse = ((cpu.double()-clean_cpu.double())**2).mean().item()
+        energy = objective(cpu, noisy_cpu)
+        data_fidelity = .5*((cpu.double()-noisy_cpu.double())**2).sum().item()
         # Double-precision scoring and energy diagnostics, no clipping.
         rows.append({"split": split, "filename": filename, "budget": budget,
                      "pixel_updates": 0 if budget == 0 else budget+1,
                      "psnr_db": -10*math.log10(mse), "mse": mse,
-                     "objective": objective(cpu, noisy_cpu),
+                     "objective": energy,
+                     "data_fidelity": data_fidelity,
+                     "weighted_regularizer": energy-data_fidelity,
                      "relative_gradient_norm": (gradient.norm()/noisy.norm()).item(),
                      "relative_update": rel_update, "alpha": alpha,
                      "elapsed_with_diagnostics_seconds": time.perf_counter()-started,
@@ -218,8 +222,14 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--max-iter", type=int, choices=[k for k in BUDGETS if k >= 200], default=2000)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--lmbd", type=float, default=None,
+                        help="Fixed lambda; default is the author's validation choice.")
+    parser.add_argument("--mu", type=float, default=None,
+                        help="Fixed mu; default is the author's validation choice.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if (args.lmbd is not None and args.lmbd <= 0) or (args.mu is not None and args.mu <= 0):
+        parser.error("--lmbd and --mu must be positive")
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / "checkpoints.csv").exists():
         raise RuntimeError("Refusing to overwrite an existing sweep")
@@ -228,7 +238,8 @@ def main():
     model, inputs = load_inputs(args.device)
     val = pd.read_csv(OFFICIAL / "denoising/validation_scores/validation_scores_sigma_val_25_sigma_25_t_10.csv")
     best = val.loc[val.psnr.idxmax()]
-    lmbd, mu = float(best.p1), float(best.p2)
+    lmbd = float(best.p1) if args.lmbd is None else args.lmbd
+    mu = float(best.p2) if args.mu is None else args.mu
     objective = StableObjective(model, lmbd, mu)
     # A directional finite-difference check on the actual objective primitive.
     with torch.no_grad():
@@ -241,6 +252,8 @@ def main():
         finite = ((objective.regularizer(x+step*direction)-objective.regularizer(x-step*direction))/(2*step)).item()
         assert abs(analytic-finite) < 1e-6, (analytic, finite)
     manifest = {"model": "official Sigma_25_t_10", "lambda": lmbd, "mu": mu,
+                "parameter_source": {"lambda": "author_validation" if args.lmbd is None else "explicit_argument",
+                                     "mu": "author_validation" if args.mu is None else "explicit_argument"},
                 "sigma": 25, "device": args.device, "budgets": [k for k in BUDGETS if k <= args.max_iter],
                 "early_stop_disabled": True, "original_tol_recorded": 1e-6,
                 "zero_step_policy": "Exact absorbing alpha=0 state; carry unchanged values to later budgets, mark explicitly.",
@@ -251,8 +264,10 @@ def main():
                 "budget_convention": "k>=1 means k upstream loop iterations plus its initial tiny update; 0 means noisy input.",
                 "scoring": "CPU float64 per-image MSE/PSNR, no clipping; clean image never used for updates."}
     (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
-    (args.output / "analysis_protocol.json").write_text(
-        (Path(__file__).with_name("analysis_protocol.json")).read_text())
+    protocol = json.loads(Path(__file__).with_name("analysis_protocol.json").read_text())
+    if args.lmbd is not None or args.mu is not None:
+        protocol["parameter_caveat"] = "Parameters explicitly supplied for this run; record validation-only selection before making test comparisons."
+    (args.output / "analysis_protocol.json").write_text(json.dumps(protocol, indent=2)+"\n")
     inputs = inputs[:args.limit] if args.limit else inputs
     statuses = []
     validation_rows = []

@@ -81,6 +81,15 @@ python project/analyze_iteration_sweep.py
 
 求解更新来自原始 AdaGD，关闭相对更新量早停；若步长精确变为零，后续记录延用该点并标记，不能据此宣称达到精确最优解。目标函数诊断用 CPU float64 的分段线性激活积分，避免原始势函数数值抵消。步数口径为 AdaGD 循环次数，另有一次初始微小更新。
 
+轨迹还记录 `data_fidelity` 与 `weighted_regularizer`，两者相加为 `objective`，用来区分观测拟合与正则化的变化。可用 `--lmbd`、`--mu` 固定另一组参数，例如：
+
+```bash
+python project/iteration_sweep.py --device mps --lmbd 11.31370849898476 --mu 16 \
+  --output results/iteration_sweep_fixed_parameters
+```
+
+上面数值仍是作者的原参数，不是新调参结果。参数调优应仅使用 Set12；比较新的参数时，停止步数/阈值也应按预先约定的 Set12 流程校准，不应直接假定原来的 150 步仍适用。`analyze_iteration_sweep.py --input <结果目录>` 可汇总指定的完整轨迹。
+
 ## 探索二：训练随机性与归一化
 
 下面的脚本依次生成三次完整训练、固定噪声下的 BSD68 评测，再进行训练动态分析。若 seed42 已完成，跳过相应两条命令；训练入口会拒绝覆盖已有 checkpoint。
