@@ -29,6 +29,11 @@ requirements.txt   运行依赖
 | `evaluate_accuracy_stopping.py` | 验证集选择精度阈值后重放测试轨迹 |
 | `audit_training_objective.py` | 第一阶段训练损失/MSE 梯度与样条数值诊断 |
 | `analysis_protocol.json` | 早停分析的比较口径与效应阈值 |
+| `solver_check.py` / `plot_solver_check.py` | GD、AdaGD、FISTA（有无重启）收敛对比（Xiaozhen Gan） |
+| `retune_converged.py` / `validate_coarse_to_fine_fixed.py` | 收敛条件下用 Set12 重新调 λ、μ；调参工具副本修正 μ 下标（Xiaozhen Gan） |
+| `eval_bsd68_abc.py` / `analyze_abc.py` | BSD68 上早停、精确解、重新调参解的配对对照（Xiaozhen Gan） |
+| `diag_early_stop_vs_lambda.py` / `plot_early_stop_vs_lambda.py` | 早停能否由换 λ 复现（Xiaozhen Gan） |
+| `mechanism_early_stop.py` / `plot_mechanism.py` | 早停与精确解之差的曲率与区域分解（Xiaozhen Gan） |
 
 ## 安装与最小复现
 
@@ -216,3 +221,29 @@ python project/audit_training_objective.py --reduction-device mps
 样条算子另有一个数值线索：固定输入与上游梯度，多次 MPS 反向计算不能逐位一致；把常数尾部的输入先限制到结点范围，数学上保持受约束样条及其原始参数梯度不变，CPU float64 参照差异约 1e-16，但在短 MPS 诊断中只部分减小了梯度累加波动。尚未用该变体完整重训，不能声称它改善最终 PSNR。
 
 输出分别位于 `results/reconstruction_mechanism_verification/`、`results/accuracy_stopping_replay/` 和训练诊断输出目录。双精度核验不是全部 BSD68 的参考求解；新的精度策略也尚未跨噪声重复。第一阶段的非凸参数优化不能套用第二阶段的强凸误差证书。
+
+## 探索三：早停为何优于精确解（Xiaozhen Gan）
+
+**结论**：200 步早停比精确最小值高约 0.009 dB，原因与 λ、μ 是否匹配无关，而是早停本身的正则化效应（早停即正则化）。
+
+1. 用 FISTA + 重启求解，停止精度改为相对更新 1e-7。它与 AdaGD 收敛到同一解，步数少 2.5–4.6 倍；与上节双精度参考解在 4 张图上相差 < 1e-4 dB。
+2. 在收敛条件下只用 Set12 重新调 λ、μ（官方粗到细工具的副本，修正了细化 μ 时误用 λ 下标的错误，另做 1% 细扫）：λ 不变，μ 16→20，仅 +0.0013 dB。BSD68 上精确解仍比 200 步低 0.0077 dB（95% CI 不含 0），否定"参数不配套"的猜想。
+3. 新猜想：两者之差落在目标函数曲率≈1 的方向（正则器几乎不弯曲：低频变化与样条线性区的边缘），梯度下降在这些方向最慢，而正则器在此逐渐压平结构。验证：68 张图上差值的 Rayleigh 商为 1.04–1.19（噪声 8.4，κ≈291）；早停的优势 84% 来自梯度最大的 10% 像素，最平坦的 50% 像素为 −27%；在 Set12 上换 λ 或把 μ 增至 64，精确解都追不上早停。
+
+```bash
+python project/solver_check.py --device mps                       # 求解器对比，约 25 分钟
+python project/plot_solver_check.py
+python project/solver_check.py --device mps --solvers fista_restart --tol 1e-7 \
+  --output results/explore/stop_rule_check                       # 验证停止精度
+python project/retune_converged.py --device mps                   # 粗到细调参，约 30 分钟，可续跑
+python -c "print(' '.join(f'{l},{m}' for m in (16,20) for l in sorted({round(10.9*1.01**k,4) for k in range(9)}|{11.31370849898476})))" \
+  | xargs python project/retune_converged.py --device mps --score-only   # λ 1% 细扫，约 16 分钟
+python project/eval_bsd68_abc.py --device mps                     # BSD68 对照，约 30 分钟
+python project/analyze_abc.py
+python project/diag_early_stop_vs_lambda.py --device mps          # 约 25 分钟
+python project/plot_early_stop_vs_lambda.py
+python project/mechanism_early_stop.py --device mps               # 约 10 分钟
+python project/plot_mechanism.py --device mps
+```
+
+结果在本地 `results/explore/`，不上传。BSD68 只用于评测和解释机制，不参与挑参数；仅检验了 σ=25、t=10 模型和单个噪声实现。
