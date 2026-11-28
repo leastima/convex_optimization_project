@@ -1,4 +1,4 @@
-"""Run the official Trainer with compatibility and storage adapters only.
+"""Run the official Trainer, optionally varying training Lipschitz iterations.
 
 Default: sigma25, t1, full 238400-patch training set, upstream epochs 0..10.
 No pretrained model or optimizer state is loaded. See run_manifest.json.
@@ -62,7 +62,11 @@ def main():
     parser.add_argument("--smoke-batches", type=int, default=None)
     parser.add_argument("--name", default="Scratch_Sigma_25_t_1")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--lipschitz-iters", type=int, default=2,
+                        help="Warm-start power iterations per training batch (upstream: 2).")
     args = parser.parse_args()
+    if args.lipschitz_iters < 2:
+        parser.error("--lipschitz-iters must be at least 2")
     torch.set_num_threads(4)
     torch.manual_seed(args.seed)
     random.seed(args.seed)
@@ -77,6 +81,7 @@ def main():
     config["sigma"] = 25
     config["training_options"]["t_steps"] = args.t
     config["training_options"]["epochs"] = args.last_epoch
+    config["training_options"]["lipschitz_power_iterations"] = args.lipschitz_iters
     config["logging_info"]["log_dir"] = str(ROOT / "scratch_models")
     config["logging_info"]["save_epoch"] = 1
     config["train_dataloader"]["train_data_file"] = str(ROOT / "training_data/bsd400_patches_40_stride10.npy")
@@ -102,6 +107,12 @@ def main():
     manifest = {"device": args.device, "seed": args.seed, "from_scratch": True,
                 "pretrained_weights_loaded": False, "t_steps": args.t, "sigma": 25,
                 "full_training_patches": 238400, "smoke_batches": args.smoke_batches,
+                "training_lipschitz_power_iterations": args.lipschitz_iters,
+                "training_lipschitz_grid": 20, "training_lipschitz_floor": 0.1,
+                "lipschitz_autograd": "Original estimator: intermediate iterations under no_grad; final operation differentiable.",
+                "training_script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                "training_patch_manifest_sha256": hashlib.sha256((ROOT / "training_data/manifest.json").read_bytes()).hexdigest(),
+                "epoch_first_noisy_batch_sha256": {},
                 "epoch_indices": list(range(args.last_epoch+1)),
                 "epoch_note": "Upstream Trainer uses range(epochs+1); final index 10 means 11 passes, unlike paper's prose saying 10 epochs.",
                 "adapters": ["Dense float32 storage with identical patch values/order",
@@ -122,6 +133,32 @@ def main():
         dynamics_writer.writeheader()
 
         class RecordedTrainer(trainer.Trainer):
+            def __init__(self, *pos, **kw):
+                super().__init__(*pos, **kw)
+                # Keep the original denoising formula, floor, warm start and
+                # differentiation policy. Override only training power count.
+                original_bound = self.model.precise_lipschitz_bound
+                def bound(n_iter=50, differentiable=False):
+                    if self.model.training and differentiable:
+                        n_iter = args.lipschitz_iters
+                    return original_bound(n_iter=n_iter, differentiable=differentiable)
+                self.model.precise_lipschitz_bound = bound
+                digest = hashlib.sha256()
+                for name, value in self.model.state_dict().items():
+                    digest.update(name.encode())
+                    digest.update(value.detach().cpu().numpy().tobytes())
+                digest.update(self.model.u.detach().cpu().numpy().tobytes())
+                manifest["initial_model_and_power_vector_sha256"] = digest.hexdigest()
+                (output / "run_manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
+
+            def tStepDenoiser(self, x_noisy, t_steps=50):
+                step = getattr(self, "_recorded_optimizer_steps", 0)
+                if self.model.training and step % len(self.train_dataloader) == 0:
+                    manifest["epoch_first_noisy_batch_sha256"][str(self.epoch)] = hashlib.sha256(
+                        x_noisy.detach().cpu().numpy().tobytes()).hexdigest()
+                    (output / "run_manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
+                return super().tStepDenoiser(x_noisy, t_steps=t_steps)
+
             def optimizer_step(self):
                 step = getattr(self, "_recorded_optimizer_steps", 0)
                 measurements = []

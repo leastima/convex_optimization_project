@@ -24,6 +24,7 @@ requirements.txt   运行依赖
 | `probe_training_dynamics.py` | 固定训练子集和验证噪声，比较各轮 checkpoint |
 | `analyze_seed_variance.py` | 汇总三个训练种子及参数更新曲线 |
 | `audit_training_normalization.py` | 固定模型和输入，仅改变 Lipschitz 归一化估计 |
+| `compare_lipschitz_training.py` | 比较训练时 2 / 20 次幂迭代的配对实验 |
 | `analysis_protocol.json` | 早停分析的比较口径与效应阈值 |
 
 ## 安装与最小复现
@@ -123,4 +124,45 @@ python project/audit_training_normalization.py
 - 三次训练平均 PSNR 的样本标准差约 0.01014 dB。这只初步估计初始化、训练顺序和训练噪声共同引起的变化，未单独隔离初始化。
 - seed43 第 2 号 checkpoint 的暖启动 L 从约 0.25269 改为 0.29329 时，同一固定 Set12 输入的 PSNR 从约 28.56894 降至 27.94283 dB。单步预测公式包含 `2/(μL)`，只改测试时 L 就改变了去噪映射。这不能证明用更准确的 L 重新训练会更差，也不能据此建议无约束地减小 L。
 
-尚未实现或验证新的训练优化器、学习率策略，或更准确归一化下的重新训练。
+## 训练时的 L 估计：配对重训
+
+训练入口的 `--lipschitz-iters` 默认是作者的 2；下面比较 2 与 20。固定 seed43、sigma25、t1、完整训练集、Adam、学习率衰减和 11 次数据遍历，只改变每批训练时的幂迭代次数。保留 20×20 网格、暖启动向量、0.1 下限和原始估计器的求导方式。两组评测都重新使用 400×400、200 次幂迭代校准，测试噪声固定在 CPU。
+
+```bash
+python project/compare_lipschitz_training.py --prepare-only
+for n in 2 20; do
+  python project/train_from_scratch.py --device mps --seed 43 \
+    --lipschitz-iters "$n" --name "LipschitzPI${n}_Sigma_25_t_1_seed43" || break
+  python project/reproduce_denoising.py --mode tsteps --t 1 --device mps \
+    --noise-device cpu --model-dir "scratch_models/LipschitzPI${n}_Sigma_25_t_1_seed43" \
+    --output "results/lipschitz_training_comparison_seed43/eval_pi${n}" || break
+done
+# 可选：相同 seed、相同 PI=2 设置再训练一次，检查数值/运行波动
+python project/train_from_scratch.py --device mps --seed 43 --lipschitz-iters 2 \
+  --name LipschitzPI2Repeat_Sigma_25_t_1_seed43
+python project/reproduce_denoising.py --mode tsteps --t 1 --device mps --noise-device cpu \
+  --model-dir scratch_models/LipschitzPI2Repeat_Sigma_25_t_1_seed43 \
+  --output results/lipschitz_training_comparison_seed43/eval_pi2_repeat
+python project/probe_training_dynamics.py --device mps --seeds 43 43 \
+  --names LipschitzPI2_Sigma_25_t_1_seed43 LipschitzPI20_Sigma_25_t_1_seed43 \
+  --output results/lipschitz_training_comparison_seed43
+python project/compare_lipschitz_training.py
+```
+
+这里固定最终第 10 号 checkpoint，不依据测试分数挑轮次。训练日志还记录初始模型/幂迭代向量的哈希和每轮首批带噪输入的哈希，以核对配对条件。单个配对种子只能作为初步比较，不能证明跨随机种子的普遍提升。尚未实现新的训练优化器或学习率策略。
+
+### 配对重训的本地结果
+
+三组均从头训练，seed43、完整数据、20,482 次更新，并使用同一套 BSD68 测试输入和校准。A/B 是相同设置的两次独立运行。初始化、每轮首批带噪输入、训练配置及测试输入检查均通过。
+
+| 训练时每批估计 L 的幂迭代次数 | BSD68 平均 PSNR / dB |
+| --- | ---: |
+| 2 次，运行 A（原定基线） | 27.785853 |
+| 20 次 | 27.851406 |
+| 2 次，运行 B（重复对照） | 27.872657 |
+
+原定比较中 20 次高出 A **0.065552 dB**，40/68 张图更好。但相同设置的 B 比 A 高出 **0.086804 dB**，20 次反而比 B 低 **0.021251 dB**。因此当前实验不能证明增加幂迭代次数能带来稳定的 PSNR 提升，不能只报告原定比较的正向差值。训练次数很少，重复对照也不足以精确估计训练结果的方差。
+
+本地 MPS 的八批次短训练重复试验未达到逐位一致，即使开启 PyTorch 确定性算法开关仍如此；完整重复对照进一步显示最终 PSNR 的运行波动。图像 bootstrap 区间仅针对已训练模型和固定噪声，不能代替跨训练重复的不确定性分析。原对照的固定噪声 Set12 最终 PSNR 为 A=28.515145、20 次=28.628565 dB；这两条曲线也不代表已证明跨运行更稳定。
+
+本地输出位于 `results/lipschitz_training_comparison_seed43/`：`summary.json`、三组 `run_comparison.csv`、68 张图的 `paired_per_image.csv`、训练曲线 `comparison.png` 和固定探针/验证曲线 `fixed_validation_curves.png`。三个最终模型保存在各自 `scratch_models/` 目录；这些生成文件不上传到代码仓库。各组训练壁钟时间约 23.5 / 26.0 / 21.1 分钟，运行存在并发和启动时间差，不能当作严格速度对比。

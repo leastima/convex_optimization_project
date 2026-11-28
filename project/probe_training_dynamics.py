@@ -27,9 +27,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
+    parser.add_argument("--names", nargs="+", default=None,
+                        help="Optional run names, one per seed; allows comparing two runs with the same seed.")
     parser.add_argument("--epochs", type=int, nargs="+", default=list(range(11)))
     parser.add_argument("--output", type=Path, default=ROOT / "results/training_seed_variance")
     args = parser.parse_args()
+    names = args.names if args.names is not None else [RUNS[seed] for seed in args.seeds]
+    if len(names) != len(args.seeds):
+        parser.error("--names must contain one run name per --seeds entry")
     torch.set_num_threads(4)
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
@@ -49,14 +54,14 @@ def main():
         validation.append((clean, noisy))
     rows = []
     with torch.no_grad():
-        for seed in args.seeds:
-            name = RUNS[seed]
+        for seed, name in zip(args.seeds, names):
             directory = ROOT / "scratch_models" / name
             manifest = json.loads((directory / "run_manifest.json").read_text())
             assert manifest["completed"] and manifest["seed"] == seed
             for epoch in args.epochs:
                 torch.manual_seed(0)
                 config = json.loads((directory / "config.json").read_text())
+                assert config["training_options"]["t_steps"] == 1
                 model, _ = utils.build_model(config)
                 state = torch.load(directory / f"checkpoints/checkpoint_{epoch}.pth", map_location=args.device)
                 model.to(args.device)
@@ -78,7 +83,9 @@ def main():
                     restored = utils.tStepDenoiser(model, noisy.to(args.device), t_steps=1).cpu().double()
                     mse = ((restored-clean.double())**2).mean().item()
                     scores.append(-10*np.log10(mse))
-                row = {"seed": seed, "epoch_index": epoch, "passes": epoch+1,
+                row = {"seed": seed, "run_name": name,
+                       "training_power_iterations": manifest.get("training_lipschitz_power_iterations", 2),
+                       "epoch_index": epoch, "passes": epoch+1,
                        "fixed_probe_data_loss": float(np.mean(losses)),
                        "spline_penalty": .002*25*tv2,
                        "fixed_probe_total_loss": float(np.mean(losses))+.002*25*tv2,

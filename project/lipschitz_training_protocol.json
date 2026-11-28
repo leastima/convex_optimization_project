@@ -1,0 +1,56 @@
+{
+  "experiment": "Training Lipschitz power-iteration count: 2 versus 20",
+  "seed": 43,
+  "sigma_pixel": 25,
+  "t_steps": 1,
+  "training_power_iterations": [
+    2,
+    20
+  ],
+  "training_grid": 20,
+  "training_L_floor": 0.1,
+  "epochs": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "expected_batches_per_epoch": 1862,
+  "expected_total_batches": 20482,
+  "runs": {
+    "2": "LipschitzPI2_Sigma_25_t_1_seed43",
+    "20": "LipschitzPI20_Sigma_25_t_1_seed43"
+  },
+  "primary_evaluation": {
+    "dataset": "BSD68, all 68 images",
+    "checkpoint_epoch_index": 10,
+    "noise_device": "cpu",
+    "torch_seed": 0,
+    "test_L_grid": 400,
+    "test_L_iterations": 200,
+    "clipped": false,
+    "metric": "Mean per-image PSNR (dB)",
+    "comparison": "PI20 minus PI2"
+  },
+  "controls": "Same initialization, warm-start u, training data/order/noise, original Adam, LR schedule, objective, floor, unroll and training-update budget. Only training power-iteration count changes.",
+  "pairing_checks": "Initial model/u hash and first noisy training batch hash for each epoch; paired evaluation order, first noisy array, per-image noisy PSNR.",
+  "selection": "Seed43 selected to follow the prior normalization audit. Final checkpoint fixed before evaluating test scores; no test-driven checkpoint or hyperparameter selection.",
+  "scope": "One paired training seed; a pilot comparison, not a claim about across-seed improvement.",
+  "timing": "Runs may execute concurrently on the same MPS device. Wall times are descriptive, not a controlled speed comparison.",
+  "repeat_control": {
+    "run_name": "LipschitzPI2Repeat_Sigma_25_t_1_seed43",
+    "training_power_iterations": 2,
+    "seed": 43,
+    "evaluation_directory": "eval_pi2_repeat",
+    "reason": "Same-seed eight-batch MPS repetitions were not bitwise identical, including with deterministic algorithms enabled. Add a full same-count repeat to contextualize small final differences.",
+    "added_before_final_test_evaluation": true,
+    "interpretation": "One same-count repeat is a diagnostic control, not a precise training-variance estimate. Keep the original PI20-minus-PI2 primary comparison."
+  }
+}
