@@ -1,0 +1,111 @@
+{
+  "test_images": [
+    "test001.png",
+    "test002.png",
+    "test003.png",
+    "test004.png",
+    "test005.png",
+    "test006.png",
+    "test007.png",
+    "test008.png",
+    "test009.png",
+    "test010.png",
+    "test011.png",
+    "test012.png"
+  ],
+  "test_count": 12,
+  "paired_comparisons": [
+    {
+      "method": "oracle_clean",
+      "baseline": "uniform_original",
+      "mean_gain_db": 0.31176258913491645,
+      "median_gain_db": 0.3108043736528252,
+      "image_bootstrap_95pct_ci_db": [
+        0.24019457130339092,
+        0.3757567283202779
+      ],
+      "improving_images": 11,
+      "declining_images": 1,
+      "minimum_gain_db": -0.005848268547154589,
+      "maximum_gain_db": 0.5130958765500324,
+      "worst_image": "test006.png"
+    },
+    {
+      "method": "oracle_clean",
+      "baseline": "uniform_200",
+      "mean_gain_db": 0.29750357502605684,
+      "median_gain_db": 0.2917426146065729,
+      "image_bootstrap_95pct_ci_db": [
+        0.22948070025011927,
+        0.3602885297585096
+      ],
+      "improving_images": 12,
+      "declining_images": 0,
+      "minimum_gain_db": 0.003826579140433495,
+      "maximum_gain_db": 0.4989322949955515,
+      "worst_image": "test006.png"
+    },
+    {
+      "method": "pilot_denoised",
+      "baseline": "uniform_original",
+      "mean_gain_db": 0.15685940326524742,
+      "median_gain_db": 0.1605002615389406,
+      "image_bootstrap_95pct_ci_db": [
+        0.057954338676346695,
+        0.24150742217421745
+      ],
+      "improving_images": 11,
+      "declining_images": 1,
+      "minimum_gain_db": -0.2737381273838828,
+      "maximum_gain_db": 0.4127679790564116,
+      "worst_image": "test006.png"
+    },
+    {
+      "method": "pilot_denoised",
+      "baseline": "uniform_200",
+      "mean_gain_db": 0.14260038915638784,
+      "median_gain_db": 0.1418243010654603,
+      "image_bootstrap_95pct_ci_db": [
+        0.04783903714772397,
+        0.22556349892209346
+      ],
+      "improving_images": 10,
+      "declining_images": 2,
+      "minimum_gain_db": -0.26406327969629473,
+      "maximum_gain_db": 0.39860439750193066,
+      "worst_image": "test006.png"
+    }
+  ],
+  "scope": "Image bootstrap conditional on the fixed model, fixed noise and validation-selected parameters; not uncertainty across noise realizations or training runs",
+  "example_region_scope": "Prespecified test001 only; clean Sobel top/bottom 20 percent, excluding six-pixel border",
+  "example_regions": [
+    {
+      "method": "uniform_original",
+      "whole_image_mse": 0.0030978930959120713,
+      "high_gradient_region_mse": 0.005549371591272505,
+      "low_gradient_region_mse": 0.001535554282313193
+    },
+    {
+      "method": "uniform_200",
+      "whole_image_mse": 0.003087651897499291,
+      "high_gradient_region_mse": 0.005522858961008976,
+      "low_gradient_region_mse": 0.0015342261804916109
+    },
+    {
+      "method": "oracle_clean",
+      "whole_image_mse": 0.002891238765639538,
+      "high_gradient_region_mse": 0.00486670331535626,
+      "low_gradient_region_mse": 0.0014987715526196283
+    },
+    {
+      "method": "pilot_denoised",
+      "whole_image_mse": 0.0029589233273524403,
+      "high_gradient_region_mse": 0.004971063964340478,
+      "low_gradient_region_mse": 0.0015338976051729916
+    }
+  ],
+  "all_validation_and_test_reference_accuracy_checks_pass": true,
+  "maximum_float64_gradient_rms": 9.186740253150368e-06,
+  "cpu_refinement_count": 0,
+  "analysis_source_sha256": "9b817469766514a2e5ffe4f23e568be0908d74f5677ed84464fb712e27735915"
+}

@@ -1,0 +1,12 @@
+{
+  "completed_cases_retained": 7,
+  "retained_records": 126,
+  "partial_records_recomputed": 3,
+  "training_unchanged": true,
+  "target_function_unchanged": true,
+  "same_final_cpu_float64_gradient_rms_requirement": 1e-05,
+  "reason": "Accelerate remaining large-image evaluation without changing mathematical objectives or accuracy",
+  "warm_starts": "Previous trained replica of the same method, or ordinary-trained solution; accuracy-checked for each distinct objective",
+  "source_sha256": "48066a1d7af17c76ed6b53f2357aa757fc8bc864ff2fac92e2b5ecdfdea64dd9",
+  "solver_sha256": "a92e64ea8cee90dbad840e39c7a351e39429ca810cbbfa74b1564a0b25232782"
+}

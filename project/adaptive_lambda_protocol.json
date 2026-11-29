@@ -1,0 +1,100 @@
+{
+  "status": "paired_effectiveness_pilot_completed",
+  "question": "At fixed global lambda and mu, can structure-aware stage-one learning improve the convex prior and reduce the benefit still obtained by the established spatial-weight rule?",
+  "hypothesis": "Current prior/training may be imperfectly calibrated across structures. Spatial-weight gains motivate this hypothesis but do not establish a known ground-truth R or an R-approximation error.",
+  "established_spatial_rule": {
+    "retained_unchanged": true,
+    "guide": "Frozen original uniform model, 200 updates, input noisy image only",
+    "score": "Gaussian sigma1 smoothing followed by Sobel magnitude; e=clip(magnitude/q90,0,1)",
+    "weights": "a=(1-rho*e)/mean(1-rho*e)",
+    "rho_reference": 0.5,
+    "mean_one": true,
+    "role": "Reference method and diagnostic: does the new unconditional R still need this spatial correction?"
+  },
+  "abandoned_proposal": "No new one-sided spatial-weight rule, new thresholds, or replacement normalization in this investigation.",
+  "phase_one": {
+    "model": "Original unconditional CRR architecture R_theta(x); preserve increasing splines and exact convolution adjoint",
+    "initialization": "Same official Sigma_25_t_10 checkpoint for all fine-tuning arms",
+    "fixed_lambda": 11.31370849898476,
+    "fixed_mu": 16.0,
+    "sigma": 25,
+    "training_horizon": 10,
+    "avoid_t1": "The official one-step forward cancels lambda; use t10 so fixed global lambda participates in training.",
+    "arms": [
+      "No additional training reference",
+      "Ordinary loss continuation, equal training budget control",
+      "Gradient-fidelity loss continuation"
+    ],
+    "ordinary_loss": "mean(abs(x_hat-x_clean)) + (0.002*25/1600)*TV2(sigma_theta)",
+    "gradient_fidelity_loss": "ordinary_loss + beta*mean(abs(Sobel(x_hat)-Sobel(x_clean)))",
+    "meaning": "Image spatial derivatives, not the gradient of the optimization objective.",
+    "rationale": "First test whether the existing convex model can learn a better detail/noise tradeoff without changing the reconstruction formula or using a guide at inference.",
+    "supervision": "Clean images and clean gradients only from BSD400 training data; evaluation ground truth only for development selection and scoring.",
+    "paired_control": "Same initialization, batch order, training noise, optimizer rates and update count in both continuation arms.",
+    "initial_probe": "8 updates per arm, batch4, CPU; checks only finite backward passes, parameter changes, fixed lambda/mu, monotone coefficients, and potential/gradient consistency.",
+    "performance_evaluation": "All R variants evaluated with uniform strength and with the unchanged old spatial-weight rule; same convergence accuracy and test noise within each comparison.",
+    "scale_control": "Compare against the old R under a uniform scalar adjustment/global-lambda retune. Fixed lambda alone does not prevent the learned R from changing overall amplitude.",
+    "training_horizon_control": "Report both t10 output and fully converged restoration; improvement in the trained finite-step output need not improve the converged solution."
+  },
+  "interpretation": [
+    "Improvement over ordinary continuation is needed to attribute a benefit to gradient fidelity rather than extra training.",
+    "Improved converged uniform reconstruction plus a smaller remaining spatial-weight benefit supports a training/calibration explanation, not a proof of a unique true R.",
+    "An unchanged spatial-weight benefit or structure-specific residual failures may motivate richer conditioning; failure of a short training run does not prove architectural impossibility.",
+    "If a global rescaling of the old R explains the gain, do not claim better spatial adaptation."
+  ],
+  "optional_conditional_extension": {
+    "only_if_needed": true,
+    "formula": "R_theta(x;g(y)) = sum_cp sum_k pi_k(g_p(y))*psi_theta_ck((W_theta*x)_cp)",
+    "gate": "Nonnegative gates sum to one; computed from a frozen observation-only guide and held fixed while optimizing x.",
+    "trainable_part": "Different convex potential shapes per gradient regime, beyond scalar rescaling of one shared potential.",
+    "convexity": "Convex potentials of linear image responses combined with fixed nonnegative gates remain convex in x.",
+    "warning": "If gates are recomputed from the current optimization variable x, convexity no longer follows. Merely copying old scalar weights into R is equivalent to spatial lambda and is not evidence of improved approximation."
+  },
+  "course_connection": {
+    "inner_reconstruction": "Convex composition, nonnegative sums, strong convexity for denoising, and comparable gradient-based stopping.",
+    "outer_training": "Nonconvex parameter optimization through finite reconstruction steps; not claimed convex because R is convex in image x."
+  },
+  "next_effectiveness_experiment": "After the feasibility probe, use a fixed training budget and paired seeds to compare ordinary and gradient-fidelity continuation. Select any beta only on development data, then freeze procedure before new-image evaluation.",
+  "stage_one_training_probe_script": "project/probe_gradient_aware_training.py",
+  "active_effectiveness_run": {
+    "script": "project/compare_stage1_structure.py",
+    "model_module": "project/structure_aware_crr.py",
+    "output": "results/stage1_structure_comparison",
+    "training_seeds": [
+      713,
+      714
+    ],
+    "updates_per_arm": 256,
+    "batch_size": 16,
+    "training_horizon": 40,
+    "training_solver": "Common strongly-convex accelerated gradient; improves finite-horizon alignment compared to the earlier t10 feasibility check",
+    "fixed_lambda": 11.31370849898476,
+    "fixed_mu": 16,
+    "gradient_fidelity_beta": 1,
+    "conditional_banks": 3,
+    "initialization": "Identical pretrained potential copied into all banks; initial response matches original model",
+    "primary_evaluation": "All Set12, noise12345; both continuation seeds",
+    "noise_repeat": "Set12 01/05/09/12, noise54321; prespecified diagnostic subset only",
+    "old_rule": "Unchanged rho0.5 mean-one spatial weight; also evaluated on each trained R",
+    "scalar_controls": "Original R at global lambda x0.8/x1.25; knot-wise scalar projection of conditional potentials with its trained filters",
+    "scope": "Development pilot; fully converged restoration and CPU float64 gradient RMS below1e-5; no new-image claim",
+    "conditional_input": "Absolute Sobel guide gradient scaled by a single q90 calibrated on 32 BSD400 training patches, excluding a six-pixel border; same scale at training and full-image inference.",
+    "guide_scale_calibration": "Training-only seeds901/902; fixed before any evaluation scores. Old spatial-weight q90 normalization remains unchanged.",
+    "aborted_setup": "Initial per-patch relative-gate attempt stopped before evaluation and archived separately; no scores are pooled.",
+    "status": "completed",
+    "raw_score_count": 288,
+    "scale_calibrated_score_count": 124,
+    "scale_calibration": "Positive whole-R constants fitted on BSD400 force probes only; both raw and calibrated results retained.",
+    "results": {
+      "original_uniform_mean_psnr": 28.845264044082626,
+      "old_spatial_mean_psnr": 29.00543443607059,
+      "ordinary_calibrated_mean_psnr": 28.672092538455228,
+      "gradient_loss_calibrated_mean_psnr": 28.649971785165068,
+      "conditional_calibrated_mean_psnr": 29.03975034267741,
+      "conditional_gain_over_old_spatial": 0.03431590660681542,
+      "conditional_improves_over_old_spatial_images": 5,
+      "conditional_improves_over_original_images": 12,
+      "interpretation": "Gradient loss did not help in this recipe. Conditional R is promising after explicit scale calibration, but has not stably surpassed the old spatial rule. Development results only; not evidence of a known true R approximation error."
+    }
+  }
+}

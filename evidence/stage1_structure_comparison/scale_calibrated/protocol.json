@@ -1,0 +1,23 @@
+{
+  "model_normalization": "Divide learned potentials by a single positive force-fit scalar from BSD400; same scalar also applied to conditional scale-only projection",
+  "global_lambda": 11.31370849898476,
+  "global_mu": 16.0,
+  "source_sha256": "b4d2554d882a98d804eeb295e1d085818f517557509774274955c8c929eb438d",
+  "solver_sha256": "a92e64ea8cee90dbad840e39c7a351e39429ca810cbbfa74b1564a0b25232782",
+  "primary_images": [
+    "01.png",
+    "02.png",
+    "03.png",
+    "04.png",
+    "05.png",
+    "06.png",
+    "07.png",
+    "08.png",
+    "09.png",
+    "10.png",
+    "11.png",
+    "12.png"
+  ],
+  "noise_seed": 12345,
+  "force_diagnostics_sha256": "2deda096044cdedd0e58414276a23b3c764efe216cb037a6f7d2bb4d0ea9f4b1"
+}

@@ -1,0 +1,79 @@
+{
+  "scope": "BSD400 training-data function diagnostics; no test labels or new training",
+  "probe_patches": 32,
+  "probe_inputs": [
+    "clean",
+    "noisy"
+  ],
+  "excluded_border": 6,
+  "probe_index_hash": "c61925435cf09b296c0c411d21b512a78507fdd67aedd9e0f0fd1dde4eb83afa",
+  "global_force_fits": [
+    {
+      "seed": 713,
+      "method": "ordinary",
+      "original_R_scalar": 1.3274746524710632,
+      "relative_force_residual": 0.07822789963116314,
+      "force_cosine": 0.9969355022865306
+    },
+    {
+      "seed": 713,
+      "method": "gradient_loss",
+      "original_R_scalar": 1.338912539634115,
+      "relative_force_residual": 0.09188321527945577,
+      "force_cosine": 0.9957697900367894
+    },
+    {
+      "seed": 713,
+      "method": "conditional",
+      "original_R_scalar": 1.2765429778442787,
+      "relative_force_residual": 0.09342686604009702,
+      "force_cosine": 0.9956261450473931
+    },
+    {
+      "seed": 714,
+      "method": "ordinary",
+      "original_R_scalar": 1.3279386879885493,
+      "relative_force_residual": 0.07820640978603675,
+      "force_cosine": 0.9969371883265176
+    },
+    {
+      "seed": 714,
+      "method": "gradient_loss",
+      "original_R_scalar": 1.3448960665643868,
+      "relative_force_residual": 0.09061442083872545,
+      "force_cosine": 0.9958860510801744
+    },
+    {
+      "seed": 714,
+      "method": "conditional",
+      "original_R_scalar": 1.2782672607317056,
+      "relative_force_residual": 0.09154949586336011,
+      "force_cosine": 0.9958005271173367
+    }
+  ],
+  "conditional_shape_diagnostics": [
+    {
+      "seed": 713,
+      "bank_global_scalars": [
+        1.0289105841904123,
+        1.0182531495192904,
+        0.9528362662902969
+      ],
+      "global_scalar_projection_relative_residual": 0.08737255745941633,
+      "per_channel_scalar_projection_relative_residual": 0.01259418295130209,
+      "interpretation": "The per-channel residual measures departures from rescaling one common spline shape on its knots; not a quality or necessity guarantee"
+    },
+    {
+      "seed": 714,
+      "bank_global_scalars": [
+        1.028751805958975,
+        1.0183235676141063,
+        0.9529246264269183
+      ],
+      "global_scalar_projection_relative_residual": 0.08656139925076284,
+      "per_channel_scalar_projection_relative_residual": 0.01437410118351001,
+      "interpretation": "The per-channel residual measures departures from rescaling one common spline shape on its knots; not a quality or necessity guarantee"
+    }
+  ],
+  "source_sha256": "c523b26aabde12c55ed8749314325a9e60e0c88ef30420d0b3a7210abcd09299"
+}

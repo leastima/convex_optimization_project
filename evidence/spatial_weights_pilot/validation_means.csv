@@ -1,0 +1,8 @@
+method,rho,lambda_multiplier,psnr_db
+oracle_clean,0.25,1.0,29.05485593720871
+oracle_clean,0.5,1.0,29.137934723637045
+pilot_denoised,0.25,1.0,28.99508098568316
+pilot_denoised,0.5,1.0,29.00542987113256
+uniform_lambda,0.0,0.8,28.247754914854195
+uniform_lambda,0.0,1.25,28.39655813597133
+uniform_original,0.0,1.0,28.84533863786962

@@ -1,0 +1,9 @@
+{
+  "weighted_hvp_autograd_relative_error": 1.261445695387031e-16,
+  "batch_cg_true_relative_residuals": [
+    0.016944224577716945,
+    0.018081895271781494
+  ],
+  "independent_adagd_known_quadratic_max_error": 3.067378642751528e-11,
+  "mixed_precision_newton_known_quadratic_max_error": 8.571315820299352e-09
+}

@@ -1,0 +1,39 @@
+{
+  "images": [
+    "01.png",
+    "05.png",
+    "09.png",
+    "12.png"
+  ],
+  "seeds": [
+    12345,
+    54321
+  ],
+  "sigma": 25,
+  "mu": 16.0,
+  "lambda": 11.31370849898476,
+  "multipliers": [
+    0,
+    0.0625,
+    0.125,
+    0.25,
+    0.5,
+    0.75,
+    1,
+    1.25,
+    1.5,
+    2,
+    3,
+    4,
+    8
+  ],
+  "context": 128,
+  "weight_region": 64,
+  "score_region": 48,
+  "centers": "3x3 regular grid, crop fully inside image",
+  "definition": "Conditional regional MSE minimizer on prespecified grid; other region weights fixed to one",
+  "guide": "Full-image uniform restoration after exactly 200 updates; no clean pixels used",
+  "dataset": "Four Set12 development images; no BSD68 reads",
+  "near_optimal_db": 0.01,
+  "source_sha256": "ec1c1695a3f1df6655a0d87d81429df4d7d5edfbfb5648eee6db827be65230f4"
+}

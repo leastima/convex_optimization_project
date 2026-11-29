@@ -1,0 +1,34 @@
+{
+  "seed": 714,
+  "steps": 256,
+  "seconds": 294.97067504096776,
+  "math_checks": {
+    "ordinary": {
+      "identical_banks_match_original_relative_error": 1.6518764959058487e-16,
+      "nonuniform_gate_potential_gradient_relative_error": 2.99408252138001e-16,
+      "minimum_projected_coefficient_difference": 0.0,
+      "maximum_sampled_convexity_gap": -0.6451315687694263
+    },
+    "gradient_loss": {
+      "identical_banks_match_original_relative_error": 1.7221103096885764e-16,
+      "nonuniform_gate_potential_gradient_relative_error": 2.964197379511967e-16,
+      "minimum_projected_coefficient_difference": 0.0,
+      "maximum_sampled_convexity_gap": -0.6503965460153571
+    },
+    "conditional": {
+      "identical_banks_match_original_relative_error": 1.7214439050412052e-16,
+      "nonuniform_gate_potential_gradient_relative_error": 2.7064875522693265e-16,
+      "minimum_projected_coefficient_difference": 0.0,
+      "maximum_sampled_convexity_gap": -0.6391790525291299
+    }
+  },
+  "index_hash": "3fc6648b27129b0e3bd04f065f752a6a1e5701ac568f85d8186d8c476ed5c97d",
+  "scale_projection": {
+    "bank_scalars": [
+      1.028751805958975,
+      1.0183235676141063,
+      0.9529246264269183
+    ],
+    "knot_fit_relative_residual": 0.08656139925076284
+  }
+}

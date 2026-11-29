@@ -1,0 +1,74 @@
+{
+  "purpose": "Compare both requested stage-one changes in a paired development pilot",
+  "lambda": 11.31370849898476,
+  "mu": 16.0,
+  "sigma": 25,
+  "training_seeds": [
+    713,
+    714
+  ],
+  "training_steps_per_arm": 256,
+  "batch_size": 16,
+  "horizon": 40,
+  "training_solver": "Strongly-convex accelerated gradient, numerical slope-weighted bound with 10 warm power iterations and 10% margin",
+  "learning_rates": {
+    "convolution": 2e-05,
+    "splines": 1e-06
+  },
+  "gradient_loss_beta": 1.0,
+  "trainable_parameters": "Convolution filters and monotone spline coefficients; lambda/mu are fixed constants",
+  "conditional": "Three convex potential banks, shared filters; triangular gates of absolute guide gradient divided by one training-calibrated scale; average-bank TV2",
+  "gate_calibration": {
+    "training_patch_count": 32,
+    "selection_seed": 901,
+    "noise_seed": 902,
+    "patch_indices_hash": "453116da93486b6ac133d89c7824ce91477713dd3ba7f07de801fdf430f03138",
+    "quantile": 0.9,
+    "excluded_border": 6,
+    "scale": 0.05884380399074778
+  },
+  "initialization": "Same author t10 checkpoint; all conditional banks identical initially",
+  "guide": "Original frozen uniform model, independent per-image AdaGD, 200 updates; no clean pixels",
+  "old_spatial_rule": "Unchanged rho0.5 mean-one rule; observation guide fixed across all methods",
+  "primary_images": [
+    "01.png",
+    "02.png",
+    "03.png",
+    "04.png",
+    "05.png",
+    "06.png",
+    "07.png",
+    "08.png",
+    "09.png",
+    "10.png",
+    "11.png",
+    "12.png"
+  ],
+  "primary_noise_seed": 12345,
+  "noise_repeat_images": [
+    "01.png",
+    "05.png",
+    "09.png",
+    "12.png"
+  ],
+  "noise_repeat_seed": 54321,
+  "data_status": "Set12 development only; no BSD68 or new-image testing",
+  "uniform_scale_controls": [
+    0.8,
+    1.0,
+    1.25
+  ],
+  "conditional_scalar_control": "Least-squares nonnegative bank scalars on spline knots with learned shared filters and a common mean potential; diagnostic, not optimally trained scale-only model",
+  "source_sha256": "2e92cea10f01bcf25b83904f9d16bb2465dbf5342b13742529cf8d5232064a89",
+  "module_sha256": "16787b3e5b3f4e5b3feb8c2b01b6a6de6bd1352141120dae1feff337873a166e",
+  "original_checkpoint_sha256": "38365006e69a10a13a43faee276d0e26ab6f10cbfc1a96c4204e4e95f7839d7c",
+  "math_checks": {
+    "identical_banks_match_original_relative_error": 1.4821129859284255e-16,
+    "nonuniform_gate_potential_gradient_relative_error": 2.961342131303117e-16,
+    "minimum_projected_coefficient_difference": 0.0,
+    "maximum_sampled_convexity_gap": -0.571298461418885,
+    "old_weight_rule_max_error": 0.0,
+    "fixed_scale_crop_gate_max_error": 0.0,
+    "initial_trainable_bank_relative_error": 8.424262887274381e-08
+  }
+}

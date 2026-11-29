@@ -1,0 +1,19 @@
+{
+  "uniform_lambda": {
+    "rho": 0.0,
+    "lambda_multiplier": 1.0,
+    "validation_psnr_db": 28.84533863786962
+  },
+  "oracle_clean": {
+    "rho": 0.5,
+    "lambda_multiplier": 1.0,
+    "validation_psnr_db": 29.137934723637045,
+    "validation_beats_original_uniform": true
+  },
+  "pilot_denoised": {
+    "rho": 0.5,
+    "lambda_multiplier": 1.0,
+    "validation_psnr_db": 29.00542987113256,
+    "validation_beats_original_uniform": true
+  }
+}

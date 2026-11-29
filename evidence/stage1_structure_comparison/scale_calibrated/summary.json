@@ -1,0 +1,172 @@
+{
+  "completed": true,
+  "scope": "Set12 development, noise12345, two trained replicas; positive amplitude normalization fitted only on BSD400 force probes",
+  "lambda": 11.31370849898476,
+  "mu": 16.0,
+  "records": 124,
+  "mean_psnr_db": {
+    "conditional": 29.03975034267741,
+    "conditional_scale_only": 28.87539491843511,
+    "gradient_loss": 28.649971785165068,
+    "ordinary": 28.672092538455228,
+    "original_uniform": 28.8453003949821
+  },
+  "per_training_seed_means": [
+    {
+      "method": "conditional",
+      "seed": 713,
+      "psnr_db": 29.03634374257159
+    },
+    {
+      "method": "conditional",
+      "seed": 714,
+      "psnr_db": 29.043156942783238
+    },
+    {
+      "method": "conditional_scale_only",
+      "seed": 713,
+      "psnr_db": 28.871349200424692
+    },
+    {
+      "method": "conditional_scale_only",
+      "seed": 714,
+      "psnr_db": 28.879440636445526
+    },
+    {
+      "method": "gradient_loss",
+      "seed": 713,
+      "psnr_db": 28.641489046484182
+    },
+    {
+      "method": "gradient_loss",
+      "seed": 714,
+      "psnr_db": 28.65845452384596
+    },
+    {
+      "method": "ordinary",
+      "seed": 713,
+      "psnr_db": 28.671334589102695
+    },
+    {
+      "method": "ordinary",
+      "seed": 714,
+      "psnr_db": 28.67285048780776
+    },
+    {
+      "method": "original_uniform",
+      "seed": -1,
+      "psnr_db": 28.8453003949821
+    }
+  ],
+  "paired_comparisons": [
+    {
+      "method": "gradient_loss",
+      "baseline": "ordinary",
+      "mean_delta_db": -0.02212075329015602,
+      "improved_images": 0,
+      "worst_delta_db": -0.03770053847331312
+    },
+    {
+      "method": "conditional",
+      "baseline": "ordinary",
+      "mean_delta_db": 0.3676578042221852,
+      "improved_images": 12,
+      "worst_delta_db": 0.18318878504877745
+    },
+    {
+      "method": "gradient_loss",
+      "baseline": "original_uniform",
+      "mean_delta_db": -0.19532860981703,
+      "improved_images": 0,
+      "worst_delta_db": -0.3175099922354292
+    },
+    {
+      "method": "conditional",
+      "baseline": "original_uniform",
+      "mean_delta_db": 0.1944499476953112,
+      "improved_images": 12,
+      "worst_delta_db": 0.022784859358630172
+    },
+    {
+      "method": "conditional",
+      "baseline": "conditional_scale_only",
+      "mean_delta_db": 0.16435542424229985,
+      "improved_images": 12,
+      "worst_delta_db": 0.012800431692951975
+    },
+    {
+      "method": "ordinary",
+      "baseline": "original_spatial",
+      "mean_delta_db": -0.33334189761536975,
+      "improved_images": 1,
+      "worst_delta_db": -0.6454622106861798
+    },
+    {
+      "method": "gradient_loss",
+      "baseline": "original_spatial",
+      "mean_delta_db": -0.3554626509055258,
+      "improved_images": 1,
+      "worst_delta_db": -0.6733468184390468
+    },
+    {
+      "method": "conditional",
+      "baseline": "original_spatial",
+      "mean_delta_db": 0.03431590660681542,
+      "improved_images": 5,
+      "worst_delta_db": -0.14496385415944957
+    }
+  ],
+  "maximum_gradient_rms": 9.03006368485502e-06,
+  "calibration": [
+    {
+      "seed": 713,
+      "method": "ordinary",
+      "original_R_scalar": 1.3274746524710632,
+      "relative_force_residual": 0.07822789963116314,
+      "force_cosine": 0.9969355022865306
+    },
+    {
+      "seed": 713,
+      "method": "gradient_loss",
+      "original_R_scalar": 1.338912539634115,
+      "relative_force_residual": 0.09188321527945577,
+      "force_cosine": 0.9957697900367894
+    },
+    {
+      "seed": 713,
+      "method": "conditional",
+      "original_R_scalar": 1.2765429778442787,
+      "relative_force_residual": 0.09342686604009702,
+      "force_cosine": 0.9956261450473931
+    },
+    {
+      "seed": 714,
+      "method": "ordinary",
+      "original_R_scalar": 1.3279386879885493,
+      "relative_force_residual": 0.07820640978603675,
+      "force_cosine": 0.9969371883265176
+    },
+    {
+      "seed": 714,
+      "method": "gradient_loss",
+      "original_R_scalar": 1.3448960665643868,
+      "relative_force_residual": 0.09061442083872545,
+      "force_cosine": 0.9958860510801744
+    },
+    {
+      "seed": 714,
+      "method": "conditional",
+      "original_R_scalar": 1.2782672607317056,
+      "relative_force_residual": 0.09154949586336011,
+      "force_cosine": 0.9958005271173367
+    }
+  ],
+  "source_sha256": "b4d2554d882a98d804eeb295e1d085818f517557509774274955c8c929eb438d",
+  "force_diagnostics_sha256": "2deda096044cdedd0e58414276a23b3c764efe216cb037a6f7d2bb4d0ea9f4b1",
+  "solver_sha256": "a92e64ea8cee90dbad840e39c7a351e39429ca810cbbfa74b1564a0b25232782",
+  "limitations": [
+    "Normalization and lambda are algebraically exchangeable; this is explicit model-scale alignment, not evidence of an identifiable true R",
+    "Force matching uses a finite training probe, not a proof of equal prior strength everywhere",
+    "Old-weight combinations after calibration are checked on four diagnostic images only"
+  ]
+}

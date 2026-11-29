@@ -1,0 +1,104 @@
+{
+  "model": "Official Sigma_25_t_10",
+  "lambda": 11.31370849898476,
+  "mu": 16.0,
+  "device": "mps",
+  "solver_dtype": "float32",
+  "reference_dtype": "CPU float64",
+  "validation_images": [
+    "01.png",
+    "02.png",
+    "03.png",
+    "04.png",
+    "05.png",
+    "06.png",
+    "07.png",
+    "08.png",
+    "09.png",
+    "10.png",
+    "11.png",
+    "12.png"
+  ],
+  "test_images": [
+    "test001.png",
+    "test002.png",
+    "test003.png",
+    "test004.png",
+    "test005.png",
+    "test006.png",
+    "test007.png",
+    "test008.png",
+    "test009.png",
+    "test010.png",
+    "test011.png",
+    "test012.png"
+  ],
+  "rho_candidates": [
+    0.25,
+    0.5
+  ],
+  "lambda_control_multipliers": [
+    0.8,
+    1.0,
+    1.25
+  ],
+  "weight_rule": "Gaussian sigma=1 (radius 3), Sobel magnitude, divide by guide's q90, clip to [0,1]; a=(1-rho*edge)/mean(1-rho*edge)",
+  "guide_generation": "Uniform original objective, precisely 200 AdaGD updates; guide frozen before weighted solves",
+  "weight_placement": "Multiply each channel/location potential, equivalently activation before W transpose",
+  "selection": "Select best NONZERO rho for each guide on Set12; original uniform remains a separate control even if all nonzero candidates lose",
+  "test_policy": "Freeze all choices before test scoring; first lexicographic images, not selected using earlier PSNR changes",
+  "solver": "AdaGD; baseline from noisy input; other objectives warm-start from baseline converged point; shared 9e-6 solver target and 1e-5 float64 verification",
+  "additional_control": "Report uniform 200-update guide PSNR separately; it is not a converged solution",
+  "max_iter": 2000,
+  "solver_target": 9e-06,
+  "oracle_scope": "Clean guide is diagnostic only, not an implementable denoiser or a proven upper bound",
+  "math_checks": {
+    "weighted_gradient_relative_error": 3.01893520694239e-16,
+    "ones_matches_uniform": true,
+    "sampled_convexity_checks": true
+  },
+  "source_sha256": "5c207b1790042640e83a78b0565371d6eb4713e089670638ce8586cacd2793f0",
+  "scope": "Fixed model, one fixed noise realization, small prespecified test subset; no training or mu tuning",
+  "completed": true,
+  "validation_choice": {
+    "uniform_lambda": {
+      "rho": 0.0,
+      "lambda_multiplier": 1.0,
+      "validation_psnr_db": 28.84533863786962
+    },
+    "oracle_clean": {
+      "rho": 0.5,
+      "lambda_multiplier": 1.0,
+      "validation_psnr_db": 29.137934723637045,
+      "validation_beats_original_uniform": true
+    },
+    "pilot_denoised": {
+      "rho": 0.5,
+      "lambda_multiplier": 1.0,
+      "validation_psnr_db": 29.00542987113256,
+      "validation_beats_original_uniform": true
+    }
+  },
+  "test_mean_psnr_db": {
+    "oracle_clean": 28.318485721507173,
+    "pilot_denoised": 28.163582535637506,
+    "uniform_lambda": 28.006723132372258,
+    "uniform_original": 28.006723132372258,
+    "uniform_200": 28.02098214648112
+  },
+  "gain_over_original_uniform_db": {
+    "oracle_clean": 0.31176258913491495,
+    "pilot_denoised": 0.15685940326524772,
+    "uniform_lambda": 0.0,
+    "uniform_original": 0.0,
+    "uniform_200": 0.014259014108862544
+  },
+  "test_improving_image_count": {
+    "oracle_clean": 11,
+    "pilot_denoised": 11,
+    "uniform_lambda": 0,
+    "uniform_original": 0,
+    "uniform_200": 11
+  },
+  "all_reference_accuracy_checks_pass": true
+}

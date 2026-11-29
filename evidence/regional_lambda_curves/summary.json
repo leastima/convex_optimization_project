@@ -1,0 +1,36 @@
+{
+  "input": "/Users/wangyuxin/Documents/New project/convex_optimization_project/results/regional_lambda_scatter",
+  "completed": true,
+  "lambda": 11.31370849898476,
+  "group_reference_seed": 12345,
+  "grouping": "Within each image rank first-noise guide features; three groups of three locations; fixed across noises",
+  "averaging": "Raw regional MSE, equal-region and equal-noise mean within image, then equal-image mean",
+  "axes": "Actual lambda and actual reconstruction MSE; no normalization, logarithm, or loss offsets",
+  "focused_range": [
+    5.65685424949238,
+    22.62741699796952
+  ],
+  "all_group_minima_in_focus": true,
+  "full_candidates_also_saved": true,
+  "style_reference": "https://arxiv.org/abs/2203.03466, Figure 1",
+  "source_sha256": "5b5028fcfab23e084b8f547c6d7e702908068c3f94c177d645e1573cefe5faa4",
+  "input_hashes": {
+    "scans.csv": "f89d47515b22b96e7150cb010ef31ad96546d38014e11c4a933273530a154a29",
+    "features.csv": "b16ae3937062a1d5aab7bcacafd57bb194dcb23b508c351c7d292ebb9ec7d7c0"
+  },
+  "identical_membership_to_gradient": {
+    "gradient": true,
+    "local_std": true,
+    "highpass_rms": true,
+    "coherence": false,
+    "zero_slope_fraction": false,
+    "guide_error_oracle": false
+  },
+  "caveats": [
+    "Existing four development images, two noise draws, conditional regional scans",
+    "Colored groups are observed-feature terciles, not controlled interventions",
+    "Minimum of mean MSE differs from mean or median of regional optimal lambdas",
+    "Connected line segments join tested points; stars are tested minima, not interpolated optima",
+    "Reconstruction MSE is not the convex reconstruction objective F(x)"
+  ]
+}

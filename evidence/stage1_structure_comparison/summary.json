@@ -1,0 +1,326 @@
+{
+  "purpose": "Compare both requested stage-one changes in a paired development pilot",
+  "lambda": 11.31370849898476,
+  "mu": 16.0,
+  "sigma": 25,
+  "training_seeds": [
+    713,
+    714
+  ],
+  "training_steps_per_arm": 256,
+  "batch_size": 16,
+  "horizon": 40,
+  "training_solver": "Strongly-convex accelerated gradient, numerical slope-weighted bound with 10 warm power iterations and 10% margin",
+  "learning_rates": {
+    "convolution": 2e-05,
+    "splines": 1e-06
+  },
+  "gradient_loss_beta": 1.0,
+  "trainable_parameters": "Convolution filters and monotone spline coefficients; lambda/mu are fixed constants",
+  "conditional": "Three convex potential banks, shared filters; triangular gates of absolute guide gradient divided by one training-calibrated scale; average-bank TV2",
+  "gate_calibration": {
+    "training_patch_count": 32,
+    "selection_seed": 901,
+    "noise_seed": 902,
+    "patch_indices_hash": "453116da93486b6ac133d89c7824ce91477713dd3ba7f07de801fdf430f03138",
+    "quantile": 0.9,
+    "excluded_border": 6,
+    "scale": 0.05884380399074778
+  },
+  "initialization": "Same author t10 checkpoint; all conditional banks identical initially",
+  "guide": "Original frozen uniform model, independent per-image AdaGD, 200 updates; no clean pixels",
+  "old_spatial_rule": "Unchanged rho0.5 mean-one rule; observation guide fixed across all methods",
+  "primary_images": [
+    "01.png",
+    "02.png",
+    "03.png",
+    "04.png",
+    "05.png",
+    "06.png",
+    "07.png",
+    "08.png",
+    "09.png",
+    "10.png",
+    "11.png",
+    "12.png"
+  ],
+  "primary_noise_seed": 12345,
+  "noise_repeat_images": [
+    "01.png",
+    "05.png",
+    "09.png",
+    "12.png"
+  ],
+  "noise_repeat_seed": 54321,
+  "data_status": "Set12 development only; no BSD68 or new-image testing",
+  "uniform_scale_controls": [
+    0.8,
+    1.0,
+    1.25
+  ],
+  "conditional_scalar_control": "Least-squares nonnegative bank scalars on spline knots with learned shared filters and a common mean potential; diagnostic, not optimally trained scale-only model",
+  "source_sha256": "2e92cea10f01bcf25b83904f9d16bb2465dbf5342b13742529cf8d5232064a89",
+  "module_sha256": "16787b3e5b3f4e5b3feb8c2b01b6a6de6bd1352141120dae1feff337873a166e",
+  "original_checkpoint_sha256": "38365006e69a10a13a43faee276d0e26ab6f10cbfc1a96c4204e4e95f7839d7c",
+  "math_checks": {
+    "identical_banks_match_original_relative_error": 1.4821129859284255e-16,
+    "nonuniform_gate_potential_gradient_relative_error": 2.961342131303117e-16,
+    "minimum_projected_coefficient_difference": 0.0,
+    "maximum_sampled_convexity_gap": -0.571298461418885,
+    "old_weight_rule_max_error": 0.0,
+    "fixed_scale_crop_gate_max_error": 0.0,
+    "initial_trainable_bank_relative_error": 8.424262887274381e-08
+  },
+  "completed": true,
+  "primary_means": {
+    "conditional": {
+      "psnr_db": 28.53606125767887,
+      "mse": 0.0014604538393134376,
+      "high_gradient_mse": 0.0030749321779908415,
+      "low_gradient_mse": 0.0005054411219730083
+    },
+    "conditional_scale_only": {
+      "psnr_db": 28.40048686934686,
+      "mse": 0.0015064608994452792,
+      "high_gradient_mse": 0.0034089716476010377,
+      "low_gradient_mse": 0.0004775088350368125
+    },
+    "conditional_spatial": {
+      "psnr_db": 28.817555406112074,
+      "mse": 0.001367404611864325,
+      "high_gradient_mse": 0.0026668516141633083,
+      "low_gradient_mse": 0.0005182115714212333
+    },
+    "gradient_loss": {
+      "psnr_db": 27.682845920552026,
+      "mse": 0.001779230132810154,
+      "high_gradient_mse": 0.004090999316418196,
+      "low_gradient_mse": 0.0005407170658850001
+    },
+    "gradient_loss_spatial": {
+      "psnr_db": 28.421630791946914,
+      "mse": 0.0015049492645463293,
+      "high_gradient_mse": 0.0030228922839795167,
+      "low_gradient_mse": 0.0005402342776312875
+    },
+    "ordinary": {
+      "psnr_db": 27.78270486073872,
+      "mse": 0.0017384691084986919,
+      "high_gradient_mse": 0.003984198118828092,
+      "low_gradient_mse": 0.0005328449726213126
+    },
+    "ordinary_spatial": {
+      "psnr_db": 28.48866762991374,
+      "mse": 0.0014809332209211915,
+      "high_gradient_mse": 0.002978117493569308,
+      "low_gradient_mse": 0.0005333656883746834
+    },
+    "original_scale_0.8": {
+      "psnr_db": 28.247599749308193,
+      "mse": 0.0015218327782767418,
+      "high_gradient_mse": 0.0028841206543323665,
+      "low_gradient_mse": 0.000721952969050425
+    },
+    "original_scale_1.25": {
+      "psnr_db": 28.396252703948075,
+      "mse": 0.0015088967738555584,
+      "high_gradient_mse": 0.0034634856730088,
+      "low_gradient_mse": 0.0004713465977451
+    },
+    "original_spatial": {
+      "psnr_db": 29.005434436070598,
+      "mse": 0.0012920316242816,
+      "high_gradient_mse": 0.0027830975288629252,
+      "low_gradient_mse": 0.00044362659313674997
+    },
+    "original_uniform": {
+      "psnr_db": 28.845264044082626,
+      "mse": 0.0013483019690394584,
+      "high_gradient_mse": 0.0029618662021848913,
+      "low_gradient_mse": 0.000466134311195475
+    }
+  },
+  "per_training_seed_means": [
+    {
+      "method": "conditional",
+      "model_seed": 713,
+      "psnr_db": 28.52755187671376
+    },
+    {
+      "method": "conditional",
+      "model_seed": 714,
+      "psnr_db": 28.544570638643986
+    },
+    {
+      "method": "conditional_scale_only",
+      "model_seed": 713,
+      "psnr_db": 28.389302746095964
+    },
+    {
+      "method": "conditional_scale_only",
+      "model_seed": 714,
+      "psnr_db": 28.411670992597752
+    },
+    {
+      "method": "conditional_spatial",
+      "model_seed": 713,
+      "psnr_db": 28.807871278985484
+    },
+    {
+      "method": "conditional_spatial",
+      "model_seed": 714,
+      "psnr_db": 28.827239533238664
+    },
+    {
+      "method": "gradient_loss",
+      "model_seed": 713,
+      "psnr_db": 27.677814611490884
+    },
+    {
+      "method": "gradient_loss",
+      "model_seed": 714,
+      "psnr_db": 27.687877229613175
+    },
+    {
+      "method": "gradient_loss_spatial",
+      "model_seed": 713,
+      "psnr_db": 28.416474223711628
+    },
+    {
+      "method": "gradient_loss_spatial",
+      "model_seed": 714,
+      "psnr_db": 28.426787360182203
+    },
+    {
+      "method": "ordinary",
+      "model_seed": 713,
+      "psnr_db": 27.78141735378605
+    },
+    {
+      "method": "ordinary",
+      "model_seed": 714,
+      "psnr_db": 27.783992367691383
+    },
+    {
+      "method": "ordinary_spatial",
+      "model_seed": 713,
+      "psnr_db": 28.487170106116725
+    },
+    {
+      "method": "ordinary_spatial",
+      "model_seed": 714,
+      "psnr_db": 28.49016515371076
+    },
+    {
+      "method": "original_scale_0.8",
+      "model_seed": -1,
+      "psnr_db": 28.247599749308193
+    },
+    {
+      "method": "original_scale_1.25",
+      "model_seed": -1,
+      "psnr_db": 28.396252703948075
+    },
+    {
+      "method": "original_spatial",
+      "model_seed": -1,
+      "psnr_db": 29.005434436070598
+    },
+    {
+      "method": "original_uniform",
+      "model_seed": -1,
+      "psnr_db": 28.845264044082626
+    }
+  ],
+  "paired_comparisons": [
+    {
+      "method": "gradient_loss",
+      "baseline": "ordinary",
+      "mean_delta_db": -0.09985894018668902,
+      "improved_images": 0,
+      "worst_delta_db": -0.117971905815061,
+      "worst_image": "04.png"
+    },
+    {
+      "method": "conditional",
+      "baseline": "ordinary",
+      "mean_delta_db": 0.7533563969401555,
+      "improved_images": 12,
+      "worst_delta_db": 0.47292825456002063,
+      "worst_image": "09.png"
+    },
+    {
+      "method": "gradient_loss",
+      "baseline": "original_uniform",
+      "mean_delta_db": -1.1624181235305981,
+      "improved_images": 0,
+      "worst_delta_db": -1.4065420531516537,
+      "worst_image": "04.png"
+    },
+    {
+      "method": "conditional",
+      "baseline": "original_uniform",
+      "mean_delta_db": -0.30920278640375365,
+      "improved_images": 2,
+      "worst_delta_db": -0.7888762341180175,
+      "worst_image": "09.png"
+    },
+    {
+      "method": "gradient_loss",
+      "baseline": "original_spatial",
+      "mean_delta_db": -1.322588515518569,
+      "improved_images": 0,
+      "worst_delta_db": -1.681345793749614,
+      "worst_image": "06.png"
+    },
+    {
+      "method": "conditional",
+      "baseline": "original_spatial",
+      "mean_delta_db": -0.46937317839172454,
+      "improved_images": 1,
+      "worst_delta_db": -0.7714435390631564,
+      "worst_image": "09.png"
+    },
+    {
+      "method": "conditional",
+      "baseline": "conditional_scale_only",
+      "mean_delta_db": 0.13557438833201374,
+      "improved_images": 9,
+      "worst_delta_db": -0.08603825714610025,
+      "worst_image": "11.png"
+    },
+    {
+      "method": "gradient_loss_spatial",
+      "baseline": "gradient_loss",
+      "mean_delta_db": 0.7387848713948862,
+      "improved_images": 12,
+      "worst_delta_db": 0.3465947062328141,
+      "worst_image": "09.png"
+    },
+    {
+      "method": "conditional_spatial",
+      "baseline": "conditional",
+      "mean_delta_db": 0.2814941484332012,
+      "improved_images": 12,
+      "worst_delta_db": 0.08710982051503535,
+      "worst_image": "09.png"
+    }
+  ],
+  "maximum_float64_gradient_rms": 9.637463575065483e-06,
+  "cpu_refinement_count": 0,
+  "scoring_records": 288,
+  "scope": "Development pilot, no new-image generalization claim; two paired continuation training seeds",
+  "analysis_source_sha256": "ffe9fad7623db251ff5596b1438fc0be2d70beb73815d1d9a564a096f0df7596",
+  "evaluation_resume": {
+    "completed_cases_retained": 7,
+    "retained_records": 126,
+    "partial_records_recomputed": 3,
+    "training_unchanged": true,
+    "target_function_unchanged": true,
+    "same_final_cpu_float64_gradient_rms_requirement": 1e-05,
+    "reason": "Accelerate remaining large-image evaluation without changing mathematical objectives or accuracy",
+    "warm_starts": "Previous trained replica of the same method, or ordinary-trained solution; accuracy-checked for each distinct objective",
+    "source_sha256": "48066a1d7af17c76ed6b53f2357aa757fc8bc864ff2fac92e2b5ecdfdea64dd9",
+    "solver_sha256": "a92e64ea8cee90dbad840e39c7a351e39429ca810cbbfa74b1564a0b25232782"
+  }
+}

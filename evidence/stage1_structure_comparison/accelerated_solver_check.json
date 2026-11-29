@@ -1,0 +1,27 @@
+{
+  "original": {
+    "psnr": 28.411645465008988,
+    "iterations": 181,
+    "solver_gradient_rms": 8.619590516900644e-06,
+    "solver_reason": "accuracy_reached",
+    "solver": "strong_accelerated_gradient",
+    "estimated_smoothness": 433.4608147843102,
+    "bound_doublings": 0,
+    "solve_seconds": 2.529796291142702,
+    "float64_gradient_rms": 8.599270754160627e-06,
+    "cpu_refined": false
+  },
+  "conditional_spatial": {
+    "psnr": 28.598619941184783,
+    "iterations": 416,
+    "solver_gradient_rms": 8.982130566437263e-06,
+    "solver_reason": "accuracy_reached",
+    "solver": "strong_accelerated_gradient",
+    "estimated_smoothness": 658.7359097177952,
+    "bound_doublings": 0,
+    "solve_seconds": 7.551758291665465,
+    "float64_gradient_rms": 9.277542974592208e-06,
+    "cpu_refined": false
+  },
+  "matches_existing_adagd_results": true
+}
