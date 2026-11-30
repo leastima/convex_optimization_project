@@ -34,6 +34,7 @@ requirements.txt   运行依赖
 | `eval_bsd68_abc.py` / `analyze_abc.py` | BSD68 上早停、精确解、重新调参解的配对对照（Xiaozhen Gan） |
 | `diag_early_stop_vs_lambda.py` / `plot_early_stop_vs_lambda.py` | 早停能否由换 λ 复现（Xiaozhen Gan） |
 | `mechanism_early_stop.py` / `plot_mechanism.py` | 早停与精确解之差的曲率与区域分解（Xiaozhen Gan） |
+| `sure_pilot.py` / `plot_sure.py` | 空间加权 CRR-NN，每张图用 Monte-Carlo SURE 无监督选参数（Xiaozhen Gan） |
 
 ## 安装与最小复现
 
@@ -247,3 +248,25 @@ python project/plot_mechanism.py --device mps
 ```
 
 结果在本地 `results/explore/`，不上传。BSD68 只用于评测和解释机制，不参与挑参数；仅检验了 σ=25、t=10 模型和单个噪声实现。
+
+## 探索四：SURE 自动调参的空间加权 CRR-NN（Xiaozhen Gan）
+
+**结论**：把探索三发现的"边缘少磨"明确写进凸目标，并让每张图用 SURE 自己选强度（不看干净图），BSD68 上从 28.071 提到 **28.325 dB**（+0.254 dB，95% CI [0.218, 0.293]，68/68 张更好）。
+
+1. 先用官方 200 步 AdaGD 得到引导图，按其边缘强度 e 设非负权重 a = (1−ρe)/均值（沿用上文空间权重规则）；加权目标仍是强凸的，用 FISTA + 重启解到最小值。
+2. 每张图在 ρ ∈ {0, .25, .5, .75, 1} × λ 倍数 {0.9, 1, 1.1, 1.25} 和官方结果中，选 Monte-Carlo SURE（Ramani 等 2008）最小者；散度由扰动输入再解一次估计，整个流程当黑盒。候选范围只在 Set12 前 5 张上试点确定。
+3. SURE 排序与真实 MSE 几乎一致（逐图秩相关中位数 0.988），拿到"看干净图挑"上限的 97%；比固定规则 ρ=0.5 高 0.134 dB（CI [0.081, 0.202]）。67/68 张选了 ρ>0，提升来自按区域区分强度，而非全局 λ。
+4. 小规模稳健性检查：λ 倍数下限放宽到 0.8，前 22 张无一选中、结果不变；换一次噪声（种子 777，前 5 张），逐图提升与官方噪声几乎相同（平均 +0.187 vs +0.181 dB），5/5 更好。
+
+```bash
+python project/sure_pilot.py --device mps                         # Set12 前 5 张试点，约 4 分钟
+python project/sure_pilot.py --device mps --dataset bsd68 --rhos 0 0.25 0.5 0.75 1.0 \
+  --mults 0.9 1.0 1.1 1.25 --epsilons 0.002 --output results/explore/sure_bsd68   # 约 2.5–4 小时，可 --resume
+python project/plot_sure.py
+python project/sure_pilot.py --device mps --dataset bsd68 --rhos 0.25 0.5 0.75 --mults 0.8 \
+  --epsilons 0.002 --output results/explore/sure_bsd68_m08 --limit 22          # 稳健性：λ×0.8
+python project/sure_pilot.py --device mps --dataset bsd68 --limit 5 --noise-seed 777 --rhos 0 0.25 0.5 0.75 1.0 \
+  --mults 0.9 1.0 1.1 1.25 --epsilons 0.002 --output results/explore/sure_bsd68_noise777   # 稳健性：换噪声
+```
+
+代价是计算量约为官方求解的 20 多倍；仅检验了 σ=25、t=10 模型。
