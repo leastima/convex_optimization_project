@@ -124,19 +124,46 @@ def figure_example(run, out, device, image=None):
               (f"official 200-step  {psnr(xa):.2f} dB", xa, None),
               (f"SURE pick (ρ={rho:g}, λ×{mult:g})  {psnr(xs):.2f} dB", xs, None),
               ("weight map a (dark = less smoothing)", a, "w")]
-    fig, axes = plt.subplots(1, 5, figsize=(14, 3.2))
-    fig.subplots_adjust(left=0.01, right=0.97, top=0.84, wspace=0.08)
-    for ax, (title, v, kind) in zip(axes, panels):
+    # zoom window: the zs x zs patch (inside the crop) where the SURE pick reduces squared error most
+    zs = 56
+    ea, es = crop(xa) - crop(clean), crop(xs) - crop(clean)
+    gain_map = torch.from_numpy(ea ** 2 - es ** 2)[None, None].double()
+    box = torch.nn.functional.avg_pool2d(gain_map, zs, stride=4)[0, 0]
+    zr, zc = np.unravel_index(int(box.argmax()), box.shape)
+    zr, zc = zr * 4, zc * 4
+    zoom = lambda v: crop(v)[zr:zr + zs, zc:zc + zs]
+    zpsnr = lambda v: -10 * np.log10(((zoom(v).astype(np.float64) - zoom(clean)) ** 2).mean())
+
+    fig, axes = plt.subplots(2, 5, figsize=(14, 6.6))
+    fig.subplots_adjust(left=0.01, right=0.97, top=0.9, hspace=0.18, wspace=0.08)
+    for ax, (title, v, kind) in zip(axes[0], panels):
         if kind == "w":
             im = ax.imshow(crop(v), cmap="Blues_r", vmin=0, vmax=float(v.max()))
             cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
             cb.ax.tick_params(labelsize=7, colors=TEXT2); cb.outline.set_visible(False)
         else:
             ax.imshow(crop(v), cmap="gray", vmin=0, vmax=1)
+        ax.add_patch(plt.Rectangle((zc - 0.5, zr - 0.5), zs, zs, fill=False, ec=ORANGE, lw=1.5))
         ax.set_title(title, fontsize=8.5, color=TEXT)
         ax.axis("off")
-    fig.suptitle(f"{name} (median-gain image, central {size}×{size} crop)", fontsize=10, color=TEXT,
-                 x=0.01, ha="left", y=0.98)
+    zoom_panels = [("zoom: clean", clean), (f"zoom: noisy  {zpsnr(noisy):.2f} dB", noisy),
+                   (f"zoom: official 200-step  {zpsnr(xa):.2f} dB", xa),
+                   (f"zoom: SURE pick  {zpsnr(xs):.2f} dB", xs)]
+    for ax, (title, v) in zip(axes[1], zoom_panels):
+        ax.imshow(zoom(v), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+        ax.set_title(title, fontsize=8.5, color=TEXT)
+        ax.axis("off")
+    ax = axes[1, 4]
+    diff = np.abs(ea) - np.abs(es)
+    zd = diff[zr:zr + zs, zc:zc + zs]
+    lim = float(np.percentile(np.abs(zd), 99))
+    im = ax.imshow(zd, cmap="RdBu", vmin=-lim, vmax=lim, interpolation="nearest")
+    cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
+    cb.ax.tick_params(labelsize=7, colors=TEXT2); cb.outline.set_visible(False)
+    ax.set_title("|err official| − |err SURE|\n(blue = SURE closer to clean)", fontsize=8.5, color=TEXT)
+    ax.axis("off")
+    fig.suptitle(f"{name} (median-gain image; top: central {size}×{size} crop, bottom: {zs}×{zs} zoom where SURE gains most, orange "
+                 f"box)", fontsize=10, color=TEXT, x=0.01, ha="left", y=0.98)
     fig.savefig(out / "sure_example.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
     print(f"example {name}: A {psnr(xa):.4f}  SURE pick {pick} {psnr(xs):.4f}", flush=True)
